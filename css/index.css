@@ -705,6 +705,16 @@ a.paiements{text-decoration:none; color:var(--text); align-items:center}
 .affiche-haut.avec-photo { background: #0E1B3D; }
 .affiche-haut.avec-photo > :not(.affiche-photo):not(.affiche-voile) { z-index: 1; }
 
+  .outil .entete-appareil{display:flex; align-items:center; gap:14px; margin:0 0 14px; text-align:left}
+  .outil .entete-image{flex:none; width:96px; height:150px; border-radius:14px; background:#fff; overflow:hidden; display:flex; align-items:center; justify-content:center}
+  .outil .entete-image.vide{background:rgba(255,255,255,.07)}
+  .outil .entete-image img{width:88px; height:142px; object-fit:contain}
+  .outil .entete-image svg{width:70px; height:130px}
+  .outil .entete-textes{min-width:0}
+  .outil .entete-textes small{display:block; color:var(--muted); font-size:12.5px}
+  .outil .entete-textes b{display:block; font-size:21px; line-height:1.25; letter-spacing:-.4px; overflow-wrap:anywhere}
+  .outil .entete-puces{display:flex; flex-wrap:wrap; gap:6px; margin-top:8px}
+  .outil .entete-puces span{border-radius:8px; padding:3px 9px; font-size:12.5px; font-weight:600; background:rgba(255,255,255,.09)}
   .outil .garantie-restante{margin:0 0 14px; border-radius:12px; padding:12px 14px; text-align:center;
     color:var(--green-l, #7EE787); background:rgba(85,174,96,.13); border:1px solid rgba(85,174,96,.45)}
   .outil .garantie-restante b{display:block; font-size:15px}

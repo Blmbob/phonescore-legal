@@ -203,6 +203,16 @@
   .u-margin-top-14px{margin-top:14px !important}
   .u-text-align-center{text-align:center !important}
 
+  .hist-detail .entete-appareil{display:flex; align-items:center; gap:14px; margin:0 0 14px; text-align:left}
+  .hist-detail .entete-image{flex:none; width:96px; height:150px; border-radius:14px; background:#fff; overflow:hidden; display:flex; align-items:center; justify-content:center}
+  .hist-detail .entete-image.vide{background:rgba(255,255,255,.07)}
+  .hist-detail .entete-image img{width:88px; height:142px; object-fit:contain}
+  .hist-detail .entete-image svg{width:70px; height:130px}
+  .hist-detail .entete-textes{min-width:0}
+  .hist-detail .entete-textes small{display:block; color:var(--muted); font-size:12.5px}
+  .hist-detail .entete-textes b{display:block; font-size:21px; line-height:1.25; letter-spacing:-.4px; overflow-wrap:anywhere}
+  .hist-detail .entete-puces{display:flex; flex-wrap:wrap; gap:6px; margin-top:8px}
+  .hist-detail .entete-puces span{border-radius:8px; padding:3px 9px; font-size:12.5px; font-weight:600; background:rgba(255,255,255,.09)}
   .hist-detail .garantie-restante{margin:0 0 14px; border-radius:12px; padding:12px 14px; text-align:center;
     color:var(--green-l, #7EE787); background:rgba(85,174,96,.13); border:1px solid rgba(85,174,96,.45)}
   .hist-detail .garantie-restante b{display:block; font-size:15px}
