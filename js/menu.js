@@ -2,6 +2,12 @@
    d'origine quand il est externe. Conserve dans le navigateur, envoye au serveur a la
    connexion (accueil.js -> set_signup_campaign). Rien ne casse si le stockage est refuse. */
 (function () {
+  /* Retour depuis un de nos e-mails (?src=mail-...) : garde jusqu'a la connexion, puis
+     compte une fois (accueil.js -> marquerRetourMail). */
+  try {
+    var mail = (new URLSearchParams(location.search).get('src') || '').match(/^mail-([a-z]+)$/);
+    if (mail) localStorage.setItem('ps_mail', mail[1]);
+  } catch (e) {}
   try {
     /* Les pages de connexion (Google, Apple, Supabase) ne sont pas une origine : au retour
        de la connexion, c'est elles que le navigateur annonce comme site precedent. Jusqu'au
@@ -21,7 +27,8 @@
       if (h && h.indexOf('phonescore.app') === -1 && !CONNEXION.test(h)) v = 'ref.' + h;
     }
     v = v.toLowerCase().replace(/[^a-z0-9_.:-]/g, '').slice(0, 60);
-    if (v) localStorage.setItem('ps_campaign', v);
+    /* Un e-mail s'adresse a un compte existant : jamais une origine d'inscription. */
+    if (v && v.indexOf('mail-') !== 0) localStorage.setItem('ps_campaign', v);
   } catch (e) {}
 })();
 /* Sorti de la barre de chaque page pour que la CSP puisse refuser le script en ligne.

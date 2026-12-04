@@ -47,6 +47,13 @@ function marquerCampagneWeb() {
   supabase.rpc('set_signup_campaign', { p_campaign: c }).then(() => {}, () => {});
 }
 
+// Client revenu par un de nos e-mails (voir js/menu.js) : compte une fois par jour.
+function marquerRetourMail() {
+  let mail = null;
+  try { mail = localStorage.getItem('ps_mail'); localStorage.removeItem('ps_mail'); } catch (e) {}
+  if (mail) supabase.rpc('log_funnel_event', { p_event: 'mail_' + mail, p_canal: 'site' }).then(() => {}, () => {});
+}
+
 // Meme logique write-once que marquerOrigineWeb, pour le pays. cf-ipcountry
 // n'atteint jamais le JS client (c'est un en-tete de la requete, pas une
 // donnee exposee au navigateur) : /geo (functions/geo.js, une fonction
@@ -166,6 +173,7 @@ $('code-parrainage').addEventListener('input', () => $('etat-parrainage').classL
 
 supabase.auth.onAuthStateChange((evt, session) => {
   rendre(session);
+  if (session) marquerRetourMail(); // aussi quand le client etait deja connecte
   if (evt === 'SIGNED_IN' && session) {
     appliquerParrainageEnAttente();
     marquerOrigineWeb(session.user.id);
