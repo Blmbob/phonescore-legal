@@ -191,6 +191,10 @@ function decrireFormatEspaces(chaine        )                                   
   };
 }
 
+// « iPhone 12 64GB Blue [A2402] [iPhone13,2] » : la virgule est dans l'identifiant, pas
+// un séparateur (elle donnait le nom « iPhone 12 64gb Blue [a2402] [iphone13 »).
+const FORMAT_CROCHETS = /^(IPHONE\s+.+?)\s+(\d+)\s*(GB|TB)\s+([^[]*?)\s*\[/i;
+
 const DEBUT_APPAREIL = /^(IPHONE|IPAD|IPOD|MACBOOK|IMAC|MAC|APPLE WATCH|WATCH)\b/i;
 
 /**
@@ -204,6 +208,15 @@ function decrireAppareil(brut                           )                       
 
   const espaces = decrireFormatEspaces(chaine);
   if (espaces) return { nom: espaces.nom, capacite: espaces.capacite, couleurCle: espaces.couleurCle };
+
+  const crochets = chaine.match(FORMAT_CROCHETS);
+  if (crochets) {
+    return {
+      nom: crochets[1].split(/\s+/).map(motEnCasseLisible).join(' '),
+      capacite: { valeur: crochets[2], unite: crochets[3].toUpperCase()                },
+      couleurCle: cleCouleurAppareil(crochets[4]),
+    };
+  }
 
   if (!chaine.includes(',')) return null;
   const morceaux = chaine.split(',').map(m => m.trim()).filter(Boolean);
@@ -553,3 +566,5 @@ return function (r, langue) {
   };
 };
 })();
+// Pour functions/r/[id].js, qui importe ce fichier comme module.
+globalThis.VISUEL_APPAREIL = VISUEL_APPAREIL;

@@ -10,7 +10,9 @@
 // l'IMEI masqué, la date et le nom de la boutique (jamais d'identifiant de compte).
 // Les en-têtes de _headers ne s'appliquent pas aux réponses des fonctions Pages :
 // ceux de sécurité sont donc posés ici. La page n'a que des styles en ligne, aucun
-// script ni image : la politique de sécurité n'autorise que cela.
+// script : la politique de sécurité n'autorise que cela et les images du site.
+
+import '../../js/visuel-appareil.js'; // pose globalThis.VISUEL_APPAREIL
 
 const SOURCE = 'https://bvriicetjcnxrbhelokh.supabase.co/functions/v1/shared-report';
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -19,7 +21,7 @@ const ENTETES = {
   'content-type': 'text/html; charset=utf-8',
   // form-action 'self' : le formulaire de notation de la boutique (25 nov. 2026)
   // se renvoie à cette même adresse, en POST.
-  'content-security-policy': "default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'",
+  'content-security-policy': "default-src 'none'; style-src 'unsafe-inline'; img-src 'self'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'",
   'x-frame-options': 'DENY',
   'x-content-type-options': 'nosniff',
   'referrer-policy': 'no-referrer',
@@ -29,6 +31,30 @@ const ENTETES = {
   // Le verdict peut être mis à jour (rapport complété) : jamais de copie en cache.
   'cache-control': 'no-store',
 };
+
+const echapper = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const desechapper = s => s.replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&');
+
+// shared-report écrit le modèle brut (« IPHONE 18 PRO,ROW,256GB,BUR ») : on affiche le
+// nom lisible, la couleur et l'image de l'iPhone. Page rendue telle quelle si le bloc
+// n'est pas trouvé, si ce n'est pas un iPhone ou si l'image n'existe pas.
+export function avecVisuel(html) {
+  let nom = null;
+  const page = html.replace(/<div class="section">\s*<div class="label">Appareil<\/div>\s*<div class="value">([^<]*)<\/div>/, (bloc, brut) => {
+    const modele = desechapper(brut);
+    if (!/iphone/i.test(modele)) return bloc;
+    const v = globalThis.VISUEL_APPAREIL({ model: modele }, 'fr');
+    nom = v.nom;
+    const image = v.image
+      ? `<div style="background:#fff;border-radius:14px;width:150px;margin:0 auto 14px;padding:10px 0;text-align:center"><img src="${echapper(v.image)}" alt="" width="106" height="200" style="display:block;margin:0 auto"></div>`
+      : '';
+    return image + '<div class="section"><div class="label">Appareil</div>'
+      + `<div class="value">${echapper(v.nom)}</div>`
+      + (v.couleur ? `<div class="label">Couleur</div><div class="value">${echapper(v.couleur)}</div>` : '');
+  });
+  // Titre de l'onglet et de l'aperçu du lien.
+  return nom ? page.replace(/<title>[^<]*<\/title>/, () => `<title>Rapport PhoneScore — ${echapper(nom)}</title>`) : page;
+}
 
 function pageErreur(message, status) {
   const html = `<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Rapport PhoneScore</title></head>
@@ -57,7 +83,7 @@ export async function onRequestGet({ params, request }) {
     return pageErreur('Le rapport est momentanément indisponible. Réessayez dans un instant.', 502);
   }
 
-  return new Response(await reponse.text(), { status: 200, headers: ENTETES });
+  return new Response(avecVisuel(await reponse.text()), { status: 200, headers: ENTETES });
 }
 
 // Avis de l'acheteur sur la boutique : le formulaire de la page est relayé tel
@@ -82,5 +108,5 @@ export async function onRequestPost({ params, request }) {
   if (!reponse.ok) {
     return pageErreur("L'avis n'a pas pu être envoyé. Réessayez dans un instant.", 502);
   }
-  return new Response(await reponse.text(), { status: 200, headers: ENTETES });
+  return new Response(avecVisuel(await reponse.text()), { status: 200, headers: ENTETES });
 }
