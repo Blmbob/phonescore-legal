@@ -497,15 +497,13 @@ document.addEventListener('click', async (e) => {
 /* Grille de quatre controles (verrou iCloud, blacklist, operateur,
    historique) + phrase de consequence, decompte plutot qu'indice sur 100. */
 /* Le dos du téléphone à sa vraie couleur, comme dans l'app. Sans image pour ce
-   modèle : dessin simple teinté ; couleur inconnue : dessin gris. */
+   modèle : dessin simple teinté, sans caméras ; couleur inconnue : dessin gris. */
 function enteteAppareilHtml(v) {
   const image = v.image
     ? `<img src="${echapper(v.image)}" width="338" height="640" alt="">`
     : `<svg viewBox="0 0 70 130" aria-hidden="true">`
       + `<rect x="1.5" y="1.5" width="67" height="127" rx="14" fill="${echapper(v.teinte ?? '#3A3D4A')}" stroke="#5A5E6C" stroke-width="2"/>`
-      + `<rect x="7" y="7" width="30" height="30" rx="8" fill="#000" fill-opacity=".14" stroke="#5A5E6C"/>`
-      + `<circle cx="16" cy="16" r="5.5" fill="#15171F" stroke="#5A5E6C"/><circle cx="16" cy="29" r="5.5" fill="#15171F" stroke="#5A5E6C"/>`
-      + `<circle cx="29" cy="22" r="2" fill="#8A8E9C"/></svg>`;
+      + `</svg>`;
   const puces = [v.couleur, v.capacite].filter(Boolean).map(p => `<span>${echapper(p)}</span>`).join('');
   return `<div class="entete-appareil"><div class="entete-image${v.image ? '' : ' vide'}">${image}</div>`
     + `<div class="entete-textes"><small>${echapper(PSI18N.t('rapportCommun.appareilVerifie'))}</small><b>${echapper(v.nom)}</b>`
