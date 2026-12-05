@@ -35,12 +35,39 @@ function statutActivation(valeur) {
   return v;
 }
 
+/* Valeurs brutes de Sickw mises en forme, comme dans l'app (lib/valeurs-rapport.ts) :
+   toute valeur non reconnue est affichée telle quelle. */
+function valeurLisible(valeur) {
+  const v = String(valeur ?? '').trim();
+  const cle = /^limited warranty$/i.test(v) ? 'garantieLimitee' : /^out of warranty$/i.test(v) ? 'horsGarantie'
+    : /^applecare\+?\s+with\s+theft/i.test(v) ? 'garantieVolPerte' : /^(yes|oui)$/i.test(v) ? 'oui' : /^(no|non)$/i.test(v) ? 'non' : null;
+  return cle ? PSI18N.t('rapportCommun.' + cle) : v;
+}
+function dateLisible(valeur) {
+  const v = String(valeur ?? '').trim();
+  return /^\d{4}-\d{2}-\d{2}$/.test(v)
+    ? new Date(v + 'T12:00:00').toLocaleDateString(document.documentElement.lang === 'en' ? 'en-US' : 'fr-FR', { day: 'numeric', month: 'long', year: 'numeric' })
+    : v;
+}
+/* « 8 Months and 28 Days » -> « Expirée depuis 8 mois 28 jours ». */
+function expirationLisible(r) {
+  const v = String(r.repairServiceExpiration ?? '').trim();
+  const lire = unite => Number(v.match(new RegExp('(\\d+)\\s*' + unite, 'i'))?.[1] ?? 0);
+  const d = { annees: lire('year'), mois: lire('month'), jours: lire('day') };
+  if (!d.annees && !d.mois && !d.jours) return dateLisible(v);
+  const duree = dureeLisible(d);
+  const raw = String(r.raw ?? '');
+  return /repairs?[^\n]*expired\s+by/i.test(raw) ? PSI18N.t('rapportCommun.expireeDepuis', { duree })
+    : /repairs?[^\n]*expires?\s+in/i.test(raw) ? PSI18N.t('rapportCommun.expireDans', { duree }) : duree;
+}
+
 /* Opérateur d'origine lu dans la politique Apple, même débloqué (comme l'app,
    lib/operateur.ts) : « 2023 - US Verizon LTE Unlocked Policy » -> Verizon LTE,
    États-Unis. Politique générique (« 10 - Unlock. ») : null. */
 const PREFIXES_PAYS_OPERATEUR = [
   [/^US\s+/i, 'États-Unis'], [/^Canada\s+/i, 'Canada'], [/^Hong Kong(\s+and\s+Macau)?\s+/i, 'Hong Kong'],
   [/^Japan\s+/i, 'Japon'], [/^UK\s+/i, 'Royaume-Uni'], [/^Mexico\s+/i, 'Mexique'], [/^France\s+/i, 'France'],
+  [/^Ireland\s+/i, 'Irlande'],
 ];
 function operateurOrigine(brut) {
   if (!brut) return null;
@@ -102,6 +129,33 @@ function estIphoneAir(modele) {
 function paysConnu(pays) {
   const p = String(pays || '').trim();
   return p && !/^(n\s*\/\s*a|not available|unknown|none|-{1,2})$/i.test(p) ? p : '';
+}
+
+/* Pays dans la langue de la page : Sickw le donne en anglais, le serveur en
+   français quand il le déduit (lib/pays.ts côté app). Inconnu : tel quel. */
+let codesPays = null;
+const normaliserPays = s => s.normalize('NFD').replace(/\p{Diacritic}/gu, '').replace(/’/g, "'").trim().toLowerCase();
+function nomPays(valeur) {
+  const v = paysConnu(valeur);
+  if (!v || typeof Intl.DisplayNames !== 'function') return v;
+  if (!codesPays) {
+    codesPays = new Map([['usa', 'US'], ['uk', 'GB'], ['uae', 'AE'], ['turkey', 'TR'], ['korea', 'KR'], ['hong kong', 'HK']]);
+    const noms = ['en', 'fr'].map(l => new Intl.DisplayNames([l], { type: 'region', fallback: 'none' }));
+    for (let i = 0; i < 676; i++) {
+      const code = String.fromCharCode(65 + Math.floor(i / 26), 65 + i % 26);
+      if (Intl.getCanonicalLocales('und-' + code)[0] !== 'und-' + code) continue;
+      for (const n of noms) { const nom = n.of(code); if (nom && !codesPays.has(normaliserPays(nom))) codesPays.set(normaliserPays(nom), code); }
+    }
+  }
+  const code = codesPays.get(normaliserPays(v));
+  if (!code || code === 'HK') return v;
+  return new Intl.DisplayNames([document.documentElement.lang || 'fr'], { type: 'region' }).of(code);
+}
+
+/* « 2300 - Ireland Hutchison/O2 Locked Policy » -> « Hutchison/O2 (Irlande) ». */
+function operateurLisible(brut) {
+  const o = operateurOrigine(brut);
+  return !o ? brut : o.pays ? `${o.nom} (${nomPays(o.pays)})` : o.nom;
 }
 
 function zoneVente(numero) {
@@ -214,6 +268,7 @@ function CONSEQUENCE() {
     fmiUnknown: PSI18N.t('rapportCommun.consFmiUnknown'),
     fmiOffConfirm: PSI18N.t('rapportCommun.consFmiOffConfirm'),
     blacklist: PSI18N.t('rapportCommun.consBlacklist'),
+    dateAchat: PSI18N.t('rapportCommun.consDateAchat'),
     simlock: PSI18N.t('rapportCommun.consSimlock'),
     esim: PSI18N.t('rapportCommun.consEsim'),
     clean: PSI18N.t('rapportCommun.consClean'),
@@ -226,13 +281,13 @@ function CONSEQUENCE() {
 }
 // Meme table de tons que ADVICE_TEXT cote app (lib/imei-advice.ts) : colore
 // la phrase de consequence comme les autres conseils graves.
-const TON_CONSEQUENCE = { fmiOn: 'danger', mdm: 'danger', mdmIphone: 'danger', blacklist: 'danger', esim: 'danger', macModele: 'warning', fmiUnknown: 'warning', partial: 'warning' };
+const TON_CONSEQUENCE = { fmiOn: 'danger', mdm: 'danger', mdmIphone: 'danger', blacklist: 'danger', dateAchat: 'danger', esim: 'danger', macModele: 'warning', fmiUnknown: 'warning', partial: 'warning' };
 // Le plus grave l'emporte : un appareil vole mais desimlocke doit annoncer
 // le vol, pas la compatibilite SIM. eSIM est une question de compatibilite,
 // pas de securite : elle passe apres simlock mais reste devant "infos
 // incompletes" et "bon signal" -- sur un appareil par ailleurs sain, c'est
 // l'info la plus utile a mettre en avant.
-const GRAVITE_CONSEQUENCE = ['fmiOn', 'mdm', 'mdmIphone', 'blacklist', 'macModele', 'fmiUnknown', 'simlock', 'esim', 'partial', 'fmiOffConfirm', 'clean', 'cleanMac'];
+const GRAVITE_CONSEQUENCE = ['fmiOn', 'mdm', 'mdmIphone', 'blacklist', 'dateAchat', 'macModele', 'fmiUnknown', 'simlock', 'esim', 'partial', 'fmiOffConfirm', 'clean', 'cleanMac'];
 
 function clesConsequence(r) {
   const cles = [];
@@ -242,6 +297,7 @@ function clesConsequence(r) {
   if (r.mdmOn === true) cles.push(estMac(r) ? 'mdm' : 'mdmIphone');
   if (r.modeleIncoherent === true) cles.push('macModele');
   if (r.blacklisted === true) cles.push('blacklist');
+  if (dateImpossible(r)) cles.push('dateAchat');
   if (r.simLockStatus === 'locked') cles.push('simlock');
   if (configurationSim(r)?.esimSeuleProbable) cles.push('esim');
   // Un Mac n'a ni IMEI ni liste noire operateur : l'absence de blacklist n'est
@@ -249,7 +305,7 @@ function clesConsequence(r) {
   if (!estMac(r) && r.blacklisted === null) cles.push('partial');
   if (estMac(r)) {
     if (r.fmiOn === false && r.mdmOn !== true) cles.push('cleanMac');
-  } else if (r.fmiOn === false && r.blacklisted === false && r.simLockStatus !== 'locked') {
+  } else if (r.fmiOn === false && r.blacklisted === false && r.mdmOn !== true && r.simLockStatus !== 'locked' && !dateImpossible(r)) {
     cles.push('clean');
   }
   return cles;
@@ -333,7 +389,7 @@ function piliers(r) {
     },
     {
       cle: 'operateur', nom: t('rapportCommun.pilierOperateurNom'), statut: statutOperateur(r.simLockStatus),
-      etat: r.simLockStatus === 'locked' ? (r.carrier ? t('rapportCommun.pilierOperateurEtatBloqueSur', { carrier: r.carrier }) : t('rapportCommun.pilierOperateurEtatBloque'))
+      etat: r.simLockStatus === 'locked' ? (r.carrier ? t('rapportCommun.pilierOperateurEtatBloqueSur', { carrier: operateurLisible(r.carrier) }) : t('rapportCommun.pilierOperateurEtatBloque'))
         : r.simLockStatus === 'unlocked' ? t('rapportCommun.pilierOperateurEtatDesimlocke') : t('rapportCommun.pilierEtatNonDisponible'),
       quoi: r.simLockStatus === 'locked'
         ? t('rapportCommun.pilierOperateurQuoiBloque')
@@ -467,7 +523,7 @@ function texteAnnonce(r, opts) {
   if (sim && sim.esimSeuleProbable) lignes.push('📶 ' + t('rapportCommun.esimUniquement'));
   const reste = couvertureRestante(finCouverture(r, opts.verifieLe));
   if (reste) lignes.push('🛡 ' + t('rapportCommun.garantieRestante', { duree: dureeLisible(reste) }));
-  const pays = paysConnu(r.purchaseCountry);
+  const pays = nomPays(r.purchaseCountry);
   if (!mac && pays) lignes.push('🌍 ' + t('rapportCommun.annPays', { pays }));
   const id = /^[0-9a-f-]{36}$/i.test(String(opts.checkId ?? '')) ? opts.checkId : null;
   lignes.push('', t('rapportCommun.annPied'), id ? `https://phonescore.app/r/${id}?src=annonce` : 'https://phonescore.app/?src=annonce');
@@ -535,24 +591,24 @@ function construireRapportHtml(r, opts = {}) {
     : '';
 
   const lignes = [
-    ligne(t('rapportCommun.champModele'), (mac ? r.modeleApple : null) ?? r.model),
+    ligne(t('rapportCommun.champModele'), (mac ? r.modeleApple : visuel?.nom) || r.model),
     ligne(t('rapportCommun.champNumeroModele'), numero ? (numero.identifiant ? `${numero.numero} · ${numero.identifiant}` : numero.numero) : (mac ? r.identifiantModele : '')),
     ligne(t('rapportCommun.champCouleur'), visuel ? visuel.couleur : r.color),
-    ligne(t('rapportCommun.champCapacite'), r.capacity),
+    ligne(t('rapportCommun.champCapacite'), visuel?.capacite || r.capacity),
     ligne(t('rapportCommun.champNumeroSerie'), r.serialNumber),
-    ligne(t('rapportCommun.champPaysAchat'), paysConnu(r.purchaseCountry)),
-    origine ? ligne(t('rapportCommun.champOperateurOrigine'), origine.pays ? `${origine.nom} (${origine.pays})` : origine.nom) : '',
+    ligne(t('rapportCommun.champPaysAchat'), nomPays(r.purchaseCountry)),
+    origine ? ligne(t('rapportCommun.champOperateurOrigine'), operateurLisible(r.carrier)) : '',
     zone ? ligne(t('rapportCommun.champZoneVente'), t(`rapportCommun.zone_${zone}`)) : '',
     sim ? ligne(t('rapportCommun.champCartesSim'),
       sim.esimSeuleProbable ? t('rapportCommun.esimUniquement') : sim.doubleSim ? t('rapportCommun.doubleSim') : t('rapportCommun.simUnique'),
       sim.esimSeuleProbable ? 'warning' : '') : '',
-    ligne(t('rapportCommun.champGarantie'), r.warranty),
-    ligne(t('rapportCommun.champDateAchat'), r.estimatedPurchaseDate, dateImpossible(r) ? 'danger' : dateFutureASignaler(r) ? 'warning' : ''),
+    ligne(t('rapportCommun.champGarantie'), valeurLisible(r.warranty)),
+    ligne(t('rapportCommun.champDateAchat'), dateLisible(r.estimatedPurchaseDate), dateImpossible(r) ? 'danger' : dateFutureASignaler(r) ? 'warning' : ''),
     /* Activation : manquait sur le site, et dans l'app elle était trop bas pour
        être vue (3 nov. 2026). Juste après la date d'achat, qu'elle explique. */
     ligne(t('rapportCommun.champActivation'), statutActivation(r.activationStatus)),
-    ligne(t('rapportCommun.champFinReparations'), r.repairServiceExpiration),
-    ligne(t('rapportCommun.champAppleCare'), r.appleCareEligible),
+    ligne(t('rapportCommun.champFinReparations'), expirationLisible(r)),
+    ligne(t('rapportCommun.champAppleCare'), valeurLisible(r.appleCareEligible)),
     ligne(t('rapportCommun.champFabrication'), fabrication),
   ].join('');
 
