@@ -448,7 +448,26 @@ const IMAGES = {
   "iphone-15-pro/titane-noir": "iphone-15-pro-titane-noir.jpg?v=f17a1d1f",
   "iphone-16-pro/titane-naturel": "iphone-16-pro-titane-naturel.jpg?v=1aafcacc",
   "iphone-16-pro/titane-blanc": "iphone-16-pro-titane-blanc.jpg?v=6a616f95",
-  "iphone-16-pro/titane-noir": "iphone-16-pro-titane-noir.jpg?v=9e78c78b"
+  "iphone-16-pro/titane-noir": "iphone-16-pro-titane-noir.jpg?v=9e78c78b",
+  "iphone-16/outremer": "iphone-16-outremer.jpg?v=de61be31",
+  "iphone-16/sarcelle": "iphone-16-sarcelle.jpg?v=fb5c2bed",
+  "iphone-16/rose": "iphone-16-rose.jpg?v=224a98eb",
+  "iphone-16/blanc": "iphone-16-blanc.jpg?v=8746f5b5",
+  "iphone-16/noir": "iphone-16-noir.jpg?v=eb06760e",
+  "iphone-17/lavande": "iphone-17-lavande.jpg?v=6936f4e2",
+  "iphone-17/sauge": "iphone-17-sauge.jpg?v=d58cee17",
+  "iphone-17/bleu": "iphone-17-bleu.jpg?v=838ebf1d",
+  "iphone-17/blanc": "iphone-17-blanc.jpg?v=8746f5b5",
+  "iphone-17/noir": "iphone-17-noir.jpg?v=eb06760e",
+  "iphone-16e/blanc": "iphone-16e-blanc.jpg?v=1ce14639",
+  "iphone-16e/noir": "iphone-16e-noir.jpg?v=a8cf798a",
+  "iphone-17e/rose": "iphone-17e-rose.jpg?v=e0ae5c64",
+  "iphone-17e/blanc": "iphone-17e-blanc.jpg?v=823097a7",
+  "iphone-17e/noir": "iphone-17e-noir.jpg?v=0eca2aa4",
+  "iphone-air/noir": "iphone-air-noir.jpg?v=42a87efc",
+  "iphone-air/bleu": "iphone-air-bleu.jpg?v=4c489a9e",
+  "iphone-air/or": "iphone-air-or.jpg?v=4ec97136",
+  "iphone-air/blanc": "iphone-air-blanc.jpg?v=7ad0969f"
 };
 const NOMS_COULEURS = {
   "fr": {
